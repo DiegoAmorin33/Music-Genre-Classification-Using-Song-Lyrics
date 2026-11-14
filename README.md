@@ -1,112 +1,65 @@
-# Data Science Project Boilerplate
+# Clasificador y recomendador musical por letras
 
-This boilerplate is designed to kickstart data science projects by providing a basic setup for database connections, data processing, and machine learning model development. It includes a structured folder organization for your datasets and a set of pre-defined Python packages necessary for most data science tasks.
+Aplicación de Machine Learning y Procesamiento de Lenguaje Natural (NLP) que, a partir de un fragmento de letra:
 
-## Structure
+1. **Predice el género musical** entre 8 géneros: Bachata, Blues, Cumbia, Flamenco, Pop, Rock, Salsa y Trap.
+2. **Recomienda la letra más parecida** de ese género, usando similitud coseno.
 
-The project is organized as follows:
+Proyecto del bootcamp **Data Science and Machine Learning de 4Geeks Academy** (enero de 2026), hecho en pareja.
 
-- **`src/app.py`** → Main Python script where your project will run.
-- **`src/explore.ipynb`** → Notebook for exploration and testing. Once exploration is complete, migrate the clean code to `app.py`.
-- **`src/utils.py`** → Auxiliary functions, such as database connection.
-- **`requirements.txt`** → List of required Python packages.
-- **`models/`** → Will contain your SQLAlchemy model classes.
-- **`data/`** → Stores datasets at different stages:
-  - **`data/raw/`** → Raw data.
-  - **`data/interim/`** → Temporarily transformed data.
-  - **`data/processed/`** → Data ready for analysis.
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
+![spaCy](https://img.shields.io/badge/spaCy-09A3D5?style=for-the-badge&logo=spacy&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
 
+---
 
-## ⚡ Initial Setup in Codespaces (Recommended)
+## Cómo funciona
 
-No manual setup is required, as **Codespaces is automatically configured** with the predefined files created by the academy for you. Just follow these steps:
+1. **Datos:** 1.039 letras de canciones etiquetadas por género, unas 125 por género (`src/lyrics,label.txt`).
+2. **Limpieza:** minúsculas, eliminación de signos, repeticiones y muletillas ("oh", "yeah"…), stopwords y tokenización con **spaCy**.
+3. **Vectorización:** **TF-IDF** con unigramas y bigramas (máximo 5.000 términos).
+4. **Modelo:** **Naive Bayes multinomial** (scikit-learn), entrenado con el 70 % de los datos.
+5. **Recomendación:** la letra del usuario se compara por **similitud coseno** con las del género predicho y se muestra la más parecida.
+6. **App:** interfaz web en **Streamlit** (`src/app.py`).
 
-1. **Wait for the environment to configure automatically**.
-   - All necessary packages and the database will install themselves.
-   - The automatically created `username` and `db_name` are in the **`.env`** file at the root of the project.
-2. **Once Codespaces is ready, you can start working immediately**.
+## Resultados
 
+Sobre el 30 % de prueba (304 letras), el modelo acierta en torno al **37 %**. Con 8 géneros, acertar al azar sería un 12,5 %.
 
-## 💻 Local Setup (Only if you can't use Codespaces)
+- Funciona mejor con géneros de vocabulario muy marcado: **Flamenco**, **Rock** y **Trap**.
+- Le cuesta distinguir **Pop** y **Blues**, que comparten vocabulario con otros géneros.
 
-**Prerequisites**
+En el notebook (`src/explore.ipynb`) también se probó `CountVectorizer`, con un resultado similar (≈ 42 %).
 
-Make sure you have Python 3.11+ installed on your machine. You will also need pip to install the Python packages.
+### Próximos pasos
 
-**Installation**
+- Ampliar el dataset, sobre todo en los géneros con peores resultados.
+- Probar otros modelos (regresión logística, SVM) y embeddings de frases.
+- Validación cruzada en lugar de una sola partición.
 
-Clone the project repository to your local machine.
+## Cómo ejecutarlo
 
-Navigate to the project directory and install the required Python packages:
+Requisitos: Python 3.11.
 
 ```bash
 pip install -r requirements.txt
+streamlit run src/app.py
 ```
 
-**Create a database (if necessary)**
+## Estructura
 
-Create a new database within the Postgres engine by customizing and executing the following command:
-
-```bash
-$ psql -U postgres -c "DO \$\$ BEGIN 
-    CREATE USER my_user WITH PASSWORD 'my_password'; 
-    CREATE DATABASE my_database OWNER my_user; 
-END \$\$;"
 ```
-Connect to the Postgres engine to use your database, manipulate tables, and data:
-
-```bash
-$ psql -U my_user -d my_database
+src/
+├── app.py              # App de Streamlit
+├── explore.ipynb       # Exploración, limpieza y entrenamiento
+├── model.pkl           # Modelo Naive Bayes entrenado
+├── vectorizer.pkl      # Vectorizador TF-IDF
+├── label_encoder.pkl   # Codificador de etiquetas
+└── lyrics,label.txt    # Dataset
 ```
 
-Once inside PSQL, you can create tables, run queries, insert, update, or delete data, and much more!
+## Equipo
 
-**Environment Variables**
-
-Create a .env file in the root directory of the project to store your environment variables, such as your database connection string:
-
-```makefile
-DATABASE_URL="postgresql://<USER>:<PASSWORD>@<HOST>:<PORT>/<DB_NAME>"
-
-#example
-DATABASE_URL="postgresql://my_user:my_password@localhost:5432/my_database"
-```
-
-## Running the Application
-
-To run the application, execute the app.py script from the root directory of the project:
-
-```bash
-python src/app.py
-```
-
-## Adding Models
-
-To add SQLAlchemy model classes, create new Python script files within the models/ directory. These classes should be defined according to your database schema.
-
-Example model definition (`models/example_model.py`):
-
-```py
-from sqlalchemy.orm import declarative_base
-from sqlalchemy import String
-from sqlalchemy.orm import Mapped, mapped_column
-
-Base = declarative_base()
-
-class ExampleModel(Base):
-    __tablename__ = 'example_table'
-    id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(unique=True)
-```
-
-## Working with Data
-
-You can place your raw datasets in the data/raw directory, intermediate datasets in data/interim, and processed datasets ready for analysis in data/processed.
-
-To process data, you can modify the app.py script to include your data processing steps, using pandas for data manipulation and analysis.
-
-## Contributors
-
-This template was built as part of the [Data Science and Machine Learning Bootcamp](https://4geeksacademy.com/us/coding-bootcamps/datascience-machine-learning) by 4Geeks Academy by [Alejandro Sanchez](https://twitter.com/alesanchezr) and many other contributors. Learn more about [4Geeks Academy BootCamp programs](https://4geeksacademy.com/us/programs) here.
-
-Other templates and resources like this can be found on the school's GitHub page.
+- Diego Amorin — [GitHub](https://github.com/DiegoAmorin33) · [LinkedIn](https://www.linkedin.com/in/diego-amorin/)
+- David — [GitHub](https://github.com/davidheram)
